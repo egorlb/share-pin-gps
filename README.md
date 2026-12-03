@@ -17,4 +17,4 @@ Needs macOS 14 or newer, and an iPhone paired once over a cable. Signed with a D
 
 3. Connect your iPhone with a cable, then press “Set up an iPhone…” in the menu bar panel.
 
-The cable is only needed for that one pairing. To go without it afterwards, turn on “Show this iPhone when on Wi-Fi” in Finder; until you do, the Mac can only reach the phone on the cable.
+The cable is only needed for that one pairing. To go without it afterwards, keep the iPhone plugged in, open Finder, click it in the sidebar under **Locations**, and turn on “Show this iPhone when on Wi-Fi”. Until you do, the Mac can only reach the phone on the cable.
