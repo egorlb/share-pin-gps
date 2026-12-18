@@ -220,10 +220,29 @@ def main():
     return 0
 
 
+def run_selftest(report_path):
+    import selftest
+
+    with open(report_path, "w", encoding="utf-8") as report:
+        stdout, stderr = sys.stdout, sys.stderr
+        sys.stdout = sys.stderr = report
+        try:
+            code = selftest.main()
+        except Exception as error:
+            report.write("crashed: %r\n" % (error,))
+            code = 1
+        finally:
+            sys.stdout, sys.stderr = stdout, stderr
+        report.write("exit %d\n" % code)
+    return code
+
+
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--pmd":
         sys.argv = ["pymobiledevice3"] + sys.argv[2:]
         from pymobiledevice3.__main__ import main as pmd_main
 
         sys.exit(pmd_main())
+    if len(sys.argv) > 2 and sys.argv[1] == "--selftest":
+        sys.exit(run_selftest(sys.argv[2]))
     sys.exit(main())
