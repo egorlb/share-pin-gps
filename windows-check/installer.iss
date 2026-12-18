@@ -1,5 +1,5 @@
-#define AppName "Location Changer GPS"
-#define AppExe "Location Changer GPS.exe"
+#define AppName "Share Pin GPS"
+#define AppExe "Share Pin GPS.exe"
 #define AppPublisher "Eclipticaapp"
 #define AppVersion GetEnv("APP_VERSION")
 
@@ -14,7 +14,7 @@ DisableProgramGroupPage=yes
 DisableDirPage=auto
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=dialog
-OutputBaseFilename=Location-Changer-GPS-Setup
+OutputBaseFilename=Share-Pin-GPS-Setup
 OutputDir=installer
 Compression=lzma2/max
 SolidCompression=yes
@@ -42,7 +42,7 @@ Name: "{userstartup}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: startup
 Filename: "{app}\{#AppExe}"; Description: "Open {#AppName}"; Flags: nowait postinstall skipifsilent; Tasks: launch
 
 [UninstallDelete]
-Type: filesandordirs; Name: "{userappdata}\{#AppName}"
+Type: filesandordirs; Name: "{userappdata}\Location Changer GPS"
 
 [Code]
 function InitializeSetup(): Boolean;
