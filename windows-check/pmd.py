@@ -50,17 +50,51 @@ def start(args):
     )
 
 
+def json_array(text):
+    start_at = text.find("[")
+    end_at = text.rfind("]")
+    if start_at < 0 or end_at < 0:
+        return None
+    try:
+        return json.loads(text[start_at : end_at + 1])
+    except ValueError:
+        return None
+
+
+def browsed_devices():
+    code, output = run(["remote", "browse", "--timeout", "4"], timeout=40)
+    entries = json_array(output) if code == 0 else None
+    if not entries:
+        return []
+    found = {}
+    for entry in entries:
+        udid = entry.get("udid")
+        model = entry.get("model", "")
+        if not udid or not model.startswith(("iPhone", "iPad")):
+            continue
+        found[udid] = {
+            "udid": udid,
+            "name": entry.get("name", "iPhone"),
+            "model": model,
+            "version": "unknown",
+            "link": "tunnel",
+        }
+    return list(found.values())
+
+
 def devices():
+    cabled = usbmux_devices()
+    if cabled:
+        return cabled
+    return browsed_devices()
+
+
+def usbmux_devices():
     code, output = run(["usbmux", "list"])
     if code != 0:
         return []
-    start_at = output.find("[")
-    end_at = output.rfind("]")
-    if start_at < 0 or end_at < 0:
-        return []
-    try:
-        entries = json.loads(output[start_at : end_at + 1])
-    except ValueError:
+    entries = json_array(output)
+    if entries is None:
         return []
     found = {}
     for entry in entries:
