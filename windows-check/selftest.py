@@ -40,6 +40,7 @@ class Caller:
 
 
 def main():
+    wire.use_utf8_output()
     folder = tempfile.mkdtemp()
     store = companion.PeerStore(os.path.join(folder, "peers.json"))
     daemon = companion.LocationDaemon(lambda text: None)
@@ -119,9 +120,9 @@ def main():
 
     print()
     if failures:
-        print("%d проверок не прошли: %s" % (len(failures), ", ".join(failures)))
+        print("%d checks failed: %s" % (len(failures), ", ".join(failures)))
         return 1
-    print("все проверки прошли")
+    print("every check passed")
     return 0
 
 
