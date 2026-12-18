@@ -3,6 +3,7 @@ import os
 import subprocess
 import sys
 import threading
+import time
 
 CREATE_NO_WINDOW = 0x08000000
 
@@ -61,10 +62,19 @@ def json_array(text):
         return None
 
 
+BROWSE_REST = 20.0
+_browsed = {"at": 0.0, "found": []}
+
+
 def browsed_devices():
-    code, output = run(["remote", "browse", "--timeout", "4"], timeout=40)
+    now = time.monotonic()
+    if _browsed["at"] and now - _browsed["at"] < BROWSE_REST:
+        return _browsed["found"]
+    code, output = run(["remote", "browse", "--timeout", "1"], timeout=15)
+    _browsed["at"] = time.monotonic()
     entries = json_array(output) if code == 0 else None
     if not entries:
+        _browsed["found"] = []
         return []
     found = {}
     for entry in entries:
@@ -79,7 +89,8 @@ def browsed_devices():
             "version": "unknown",
             "link": "tunnel",
         }
-    return list(found.values())
+    _browsed["found"] = list(found.values())
+    return _browsed["found"]
 
 
 def devices():
