@@ -82,13 +82,51 @@ def open_folder(path):
         pass
 
 
+ICON_FILE = "share-pin.ico"
+
+
+def icon_path():
+    root = getattr(sys, "_MEIPASS", None) or os.path.dirname(os.path.abspath(__file__))
+    return os.path.join(root, ICON_FILE)
+
+
+def app_icon(size):
+    from PIL import Image
+
+    try:
+        picture = Image.open(icon_path())
+        picture.size = (size, size)
+        return picture.convert("RGBA")
+    except Exception:
+        return None
+
+
+def faded(artwork):
+    from PIL import Image, ImageEnhance
+
+    muted = ImageEnhance.Color(artwork).enhance(0.25)
+    muted = ImageEnhance.Brightness(muted).enhance(0.9)
+    alpha = muted.getchannel("A").point(lambda level: int(level * 0.75))
+    muted.putalpha(alpha)
+    return muted
+
+
 def make_image(active):
     from PIL import Image, ImageDraw
 
     size = 64
+    artwork = app_icon(size)
+    if artwork is not None:
+        if active:
+            return artwork
+        return faded(artwork)
+
     image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     pen = ImageDraw.Draw(image)
-    body = (255, 255, 255, 255)
+    body = (10, 132, 255, 255)
+    halo = (255, 255, 255, 235)
+    pen.ellipse((6, 2, 58, 54), outline=halo, width=10)
+    pen.polygon([(21, 44), (43, 44), (32, 63)], fill=halo)
     pen.ellipse((8, 4, 56, 52), outline=body, width=6)
     pen.polygon([(24, 46), (40, 46), (32, 60)], fill=body)
     if active:

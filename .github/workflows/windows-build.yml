@@ -45,6 +45,8 @@ jobs:
           $meta = Get-Content ../meta.txt
           pyinstaller --name "Share Pin GPS" `
             --noconfirm --clean --onedir --noconsole `
+            --icon share-pin.ico `
+            --add-data "share-pin.ico;." `
             --collect-submodules pymobiledevice3 `
             --collect-data pymobiledevice3 `
             --collect-submodules zeroconf `
@@ -78,6 +80,7 @@ jobs:
           $meta = Get-Content ../meta.txt
           pyinstaller --name location-changer-check `
             --noconfirm --clean --onedir --console `
+            --icon share-pin.ico `
             --collect-submodules pymobiledevice3 `
             --collect-data pymobiledevice3 `
             --collect-all pytun_pmd3 `
@@ -94,6 +97,9 @@ jobs:
           $dll = "dist/Share Pin GPS/_internal/pytun_pmd3/wintun/bin/amd64/wintun.dll"
           if (-not (Test-Path $dll)) { throw "wintun.dll never made it into the companion; the tunnel cannot open without it" }
           Write-Host "wintun.dll is in place"
+          $art = "dist/Share Pin GPS/_internal/share-pin.ico"
+          if (-not (Test-Path $art)) { throw "the app icon never made it into the companion; the tray would fall back to a drawing" }
+          Write-Host "the app icon is in place"
           $cable = & "dist/location-changer-check/location-changer-check.exe" --pmd usbmux list 2>&1 | Out-String
           Write-Host "over the cable:"
           Write-Host $cable
