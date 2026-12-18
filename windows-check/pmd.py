@@ -62,6 +62,39 @@ def json_array(text):
         return None
 
 
+def json_value(text):
+    for opener, closer in (("{", "}"), ("[", "]")):
+        start_at = text.find(opener)
+        end_at = text.rfind(closer)
+        if start_at < 0 or end_at < start_at:
+            continue
+        try:
+            return json.loads(text[start_at : end_at + 1])
+        except ValueError:
+            continue
+    return None
+
+
+def listed_entries(value):
+    if isinstance(value, list):
+        return value
+    if isinstance(value, dict):
+        gathered = []
+        for part in value.values():
+            if isinstance(part, list):
+                gathered.extend(part)
+        return gathered
+    return []
+
+
+def first_of(entry, keys, fallback=""):
+    for key in keys:
+        found = entry.get(key)
+        if found:
+            return found
+    return fallback
+
+
 BROWSE_REST = 20.0
 _browsed = {"at": 0.0, "found": []}
 
@@ -72,19 +105,23 @@ def browsed_devices():
         return _browsed["found"]
     code, output = run(["remote", "browse", "--timeout", "1"], timeout=15)
     _browsed["at"] = time.monotonic()
-    entries = json_array(output) if code == 0 else None
+    entries = listed_entries(json_value(output)) if code == 0 else []
     if not entries:
         _browsed["found"] = []
         return []
     found = {}
     for entry in entries:
-        udid = entry.get("udid")
-        model = entry.get("model", "")
-        if not udid or not model.startswith(("iPhone", "iPad")):
+        if not isinstance(entry, dict):
+            continue
+        udid = first_of(entry, ("udid", "identifier", "UniqueDeviceID"))
+        model = first_of(entry, ("model", "product_type", "ProductType"), "unknown")
+        if not udid:
+            continue
+        if model != "unknown" and not model.startswith(("iPhone", "iPad")):
             continue
         found[udid] = {
             "udid": udid,
-            "name": entry.get("name", "iPhone"),
+            "name": first_of(entry, ("name", "DeviceName"), "iPhone"),
             "model": model,
             "version": "unknown",
             "link": "tunnel",
