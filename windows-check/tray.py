@@ -223,7 +223,7 @@ def main():
 def run_selftest(report_path):
     import selftest
 
-    with open(report_path, "w", encoding="utf-8") as report:
+    with open(report_path, "w", encoding="utf-8", buffering=1) as report:
         stdout, stderr = sys.stdout, sys.stderr
         sys.stdout = sys.stderr = report
         try:
@@ -234,7 +234,9 @@ def run_selftest(report_path):
         finally:
             sys.stdout, sys.stderr = stdout, stderr
         report.write("exit %d\n" % code)
-    return code
+        report.flush()
+        os.fsync(report.fileno())
+    os._exit(code)
 
 
 if __name__ == "__main__":

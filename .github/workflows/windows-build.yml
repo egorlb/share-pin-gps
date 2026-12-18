@@ -59,7 +59,14 @@ jobs:
         run: |
           $exe = Join-Path $PWD "dist/Share Pin GPS/Share Pin GPS.exe"
           $report = Join-Path $PWD "windows-report.txt"
-          $run = Start-Process -FilePath $exe -ArgumentList "--selftest", $report -Wait -PassThru
+          $run = Start-Process -FilePath $exe -ArgumentList "--selftest", $report -PassThru
+          $done = $run.WaitForExit(240000)
+          if (-not $done) {
+            Write-Host "it was still running after four minutes; here is how far it got:"
+            if (Test-Path $report) { Get-Content $report }
+            Stop-Process -Id $run.Id -Force
+            throw "the companion never finished its own checks on Windows"
+          }
           if (Test-Path $report) { Get-Content $report }
           if ($run.ExitCode -ne 0) { throw "the companion failed its own checks on Windows" }
 
