@@ -36,7 +36,9 @@ If your antivirus quarantines it instead, the reason is much the same: the file 
 1. Run the installer. It puts the app in your own user folder, so it never asks for an administrator password.
 2. Leave **Start Share Pin GPS when I sign in** ticked if you want it there after every reboot.
 3. The app has no window. Look at the bottom right of the screen, near the clock, for a small paper plane — you may have to click the arrow that hides extra icons. Click it.
-4. Connect your iPhone with a cable, then choose **Pair the iPhone on the cable**. The app shows a six-digit code; type it into Share Pin on the phone.
+4. Connect your iPhone with a cable. Unlock the phone, and tap **Trust** if it asks.
+5. Choose **Pair the iPhone on the cable**. The PC writes the pairing straight into the app on the phone — there is nothing to type anywhere.
+6. Open the app on the phone and go to its GPS screen. It picks the pairing up on its own and finds the PC.
 
 The cable is only needed for that one pairing. After it, the phone finds the PC over Wi-Fi, as long as both are on the same network.
 
