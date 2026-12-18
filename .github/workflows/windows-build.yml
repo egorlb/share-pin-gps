@@ -1,0 +1,98 @@
+name: Windows build
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to stamp on the installer
+        default: '0.1.0'
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Install
+        run: pip install pymobiledevice3==11.68.0 zeroconf pystray pillow pyinstaller
+
+      - name: Run the checks
+        working-directory: windows-check
+        run: python selftest.py
+
+      - name: Collect metadata flags
+        shell: pwsh
+        run: |
+          $skip = @('pip', 'setuptools', 'pyinstaller', 'wheel')
+          $meta = @()
+          pip list --format=freeze | ForEach-Object {
+            $name = ($_ -split '==')[0]
+            if ($name -and ($skip -notcontains $name)) {
+              $meta += '--copy-metadata'
+              $meta += $name
+            }
+          }
+          $meta -join "`n" | Out-File -FilePath meta.txt -Encoding utf8
+
+      - name: Build the companion
+        shell: pwsh
+        working-directory: windows-check
+        run: |
+          $meta = Get-Content ../meta.txt
+          pyinstaller --name "Location Changer GPS" `
+            --noconfirm --clean --onedir --noconsole `
+            --collect-submodules pymobiledevice3 `
+            --collect-data pymobiledevice3 `
+            --collect-submodules zeroconf `
+            @meta `
+            --exclude-module IPython --exclude-module matplotlib `
+            --exclude-module tkinter --exclude-module pytest `
+            tray.py
+
+      - name: Build the check
+        shell: pwsh
+        working-directory: windows-check
+        run: |
+          $meta = Get-Content ../meta.txt
+          pyinstaller --name location-changer-check `
+            --noconfirm --clean --onedir --console `
+            --collect-submodules pymobiledevice3 `
+            --collect-data pymobiledevice3 `
+            @meta `
+            --exclude-module IPython --exclude-module matplotlib `
+            --exclude-module tkinter --exclude-module pytest `
+            probe.py
+          Copy-Item README.md dist/location-changer-check/READ-ME-FIRST.txt
+
+      - name: Make the installer
+        shell: pwsh
+        working-directory: windows-check
+        env:
+          APP_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress | Out-Null
+          }
+          & $iscc installer.iss
+
+      - name: Zip the check
+        shell: pwsh
+        working-directory: windows-check
+        run: Compress-Archive -Path dist/location-changer-check/* -DestinationPath location-changer-windows-check.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: location-changer-gps-setup
+          path: windows-check/installer/*.exe
+          retention-days: 30
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: location-changer-windows-check
+          path: windows-check/location-changer-windows-check.zip
+          retention-days: 30
