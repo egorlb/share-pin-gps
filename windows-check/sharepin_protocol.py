@@ -4,8 +4,23 @@ import hmac
 import json
 import os
 import secrets
+import sys
 import time
 import uuid
+
+
+def use_utf8_output():
+    for stream in (sys.stdout, sys.stderr):
+        if stream is None:
+            continue
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(encoding="utf-8", errors="replace")
+        except (OSError, ValueError):
+            pass
+
 
 BONJOUR_TYPE = "_sharepin._tcp"
 IDENTITY_FILE_NAME = "sharepin-pairing.json"
@@ -210,14 +225,15 @@ def self_check():
         failures.append("hmac\n  swift:  " + expected_hmac + "\n  python: " + produced_hmac)
 
     if failures:
-        print("не совпало:")
+        print("these samples do not match Swift:")
         for failure in failures:
             print(failure)
         return 1
 
-    print("все %d образца совпали со Swift, включая подпись" % (len(expected) + 1))
+    print("all %d samples match Swift, signature included" % (len(expected) + 1))
     return 0
 
 
 if __name__ == "__main__":
+    use_utf8_output()
     raise SystemExit(self_check())
