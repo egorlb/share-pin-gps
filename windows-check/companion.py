@@ -498,6 +498,7 @@ def run_server():
 
 
 def main(argv):
+    wire.use_utf8_output()
     if argv and argv[0] == "pair":
         return 0 if pair_over_cable(PeerStore(), log_line) else 1
     if argv and argv[0] == "devices":
