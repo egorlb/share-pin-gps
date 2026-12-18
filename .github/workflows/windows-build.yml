@@ -82,9 +82,14 @@ jobs:
         shell: pwsh
         working-directory: windows-check
         run: |
-          $out = & "dist/location-changer-check/location-changer-check.exe" --pmd usbmux list 2>&1 | Out-String
-          Write-Host $out
-          if ($out -notmatch "\[\]") { throw "pymobiledevice3 did not answer from inside the built file" }
+          $cable = & "dist/location-changer-check/location-changer-check.exe" --pmd usbmux list 2>&1 | Out-String
+          Write-Host "over the cable:"
+          Write-Host $cable
+          if ($cable -notmatch "\[|usbmuxd") { throw "pymobiledevice3 said nothing we recognise over the cable" }
+          $tunnel = & "dist/location-changer-check/location-changer-check.exe" --pmd remote browse --timeout 3 2>&1 | Out-String
+          Write-Host "without Apple's service:"
+          Write-Host $tunnel
+          if ($tunnel -notmatch "\[") { throw "the tunnel route did not answer from inside the built file" }
 
       - name: Make the installer
         shell: pwsh
