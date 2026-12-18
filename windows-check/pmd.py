@@ -1,0 +1,207 @@
+import json
+import os
+import subprocess
+import sys
+import threading
+
+CREATE_NO_WINDOW = 0x08000000
+
+
+def hidden():
+    if os.name != "nt":
+        return {}
+    return {"creationflags": CREATE_NO_WINDOW}
+
+
+def command(args):
+    if getattr(sys, "frozen", False):
+        return [sys.executable, "--pmd"] + list(args)
+    return [sys.executable, "-m", "pymobiledevice3"] + list(args)
+
+
+def run(args, timeout=30):
+    try:
+        done = subprocess.run(
+            command(args),
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+            encoding="utf-8",
+            errors="replace",
+            **hidden()
+        )
+    except subprocess.TimeoutExpired:
+        return 124, "the command ran out of time"
+    except OSError as problem:
+        return 125, str(problem)
+    return done.returncode, (done.stdout or "") + (done.stderr or "")
+
+
+def start(args):
+    return subprocess.Popen(
+        command(args),
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        bufsize=1,
+        encoding="utf-8",
+        errors="replace",
+        **hidden()
+    )
+
+
+def devices():
+    code, output = run(["usbmux", "list"])
+    if code != 0:
+        return []
+    start_at = output.find("[")
+    end_at = output.rfind("]")
+    if start_at < 0 or end_at < 0:
+        return []
+    try:
+        entries = json.loads(output[start_at : end_at + 1])
+    except ValueError:
+        return []
+    found = {}
+    for entry in entries:
+        udid = entry.get("UniqueDeviceID") or entry.get("Identifier")
+        if not udid:
+            continue
+        device = {
+            "udid": udid,
+            "name": entry.get("DeviceName", "iPhone"),
+            "model": entry.get("ProductType", "unknown"),
+            "version": entry.get("ProductVersion", "unknown"),
+            "link": entry.get("ConnectionType", "unknown"),
+        }
+        if udid not in found or device["link"] == "USB":
+            found[udid] = device
+    return list(found.values())
+
+
+def rsd_endpoint(text):
+    for line in text.splitlines():
+        fields = line.split()
+        if "--rsd" in fields:
+            spot = fields.index("--rsd")
+            if len(fields) > spot + 2 and fields[spot + 2].isdigit():
+                return fields[spot + 1], int(fields[spot + 2])
+    host = None
+    port = None
+    for line in text.splitlines():
+        line = line.strip()
+        if "RSD Address:" in line:
+            host = line.split("RSD Address:", 1)[1].strip()
+        elif "RSD Port:" in line:
+            tail = line.split("RSD Port:", 1)[1].strip()
+            if tail.isdigit():
+                port = int(tail)
+    if host and port:
+        return host, port
+    return None
+
+
+def diagnose(text):
+    lowered = text.lower()
+    if "has not been unlocked recently" in lowered:
+        return "deviceLocked"
+    if "requires root privileges" in lowered or "administrator" in lowered:
+        return "needsElevation"
+    if "developer mode" in lowered:
+        return "developerModeOff"
+    return None
+
+
+class Tunnel:
+    def __init__(self, process, endpoint, transcript):
+        self.process = process
+        self.endpoint = endpoint
+        self.transcript = transcript
+
+    @property
+    def alive(self):
+        return self.process.poll() is None
+
+    def stop(self):
+        try:
+            self.process.kill()
+        except Exception:
+            pass
+
+
+def open_tunnel(udid, timeout=45, log=None):
+    process = start(["remote", "start-tunnel", "--native", "--udid", udid])
+    lines = []
+    endpoint = None
+    killer = threading.Timer(timeout, process.kill)
+    killer.start()
+    try:
+        while True:
+            line = process.stdout.readline()
+            if not line:
+                break
+            line = line.rstrip()
+            lines.append(line)
+            if log:
+                log(line)
+            endpoint = rsd_endpoint("\n".join(lines))
+            if endpoint:
+                break
+    finally:
+        killer.cancel()
+    transcript = "\n".join(lines)
+    if endpoint is None:
+        try:
+            process.kill()
+        except Exception:
+            pass
+        return None, transcript
+    return Tunnel(process, endpoint, transcript), transcript
+
+
+def start_location(endpoint, latitude, longitude):
+    return start(
+        [
+            "developer",
+            "dvt",
+            "simulate-location",
+            "set",
+            "--rsd",
+            endpoint[0],
+            str(endpoint[1]),
+            "--",
+            repr(latitude),
+            repr(longitude),
+        ]
+    )
+
+
+def clear_location(endpoint):
+    return run(
+        [
+            "developer",
+            "dvt",
+            "simulate-location",
+            "clear",
+            "--rsd",
+            endpoint[0],
+            str(endpoint[1]),
+        ],
+        timeout=20,
+    )
+
+
+def push_identity(bundle_id, udid, local_path):
+    return run(
+        [
+            "apps",
+            "push",
+            "--udid",
+            udid,
+            "--documents",
+            bundle_id,
+            local_path,
+            "Documents/sharepin-pairing.json",
+        ],
+        timeout=60,
+    )
