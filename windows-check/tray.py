@@ -214,6 +214,7 @@ class TrayApp:
 
 
 def main():
+    companion.wire.use_utf8_output()
     write_log("starting " + APP_NAME)
     TrayApp().run()
     return 0
