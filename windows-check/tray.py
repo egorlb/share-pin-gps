@@ -258,6 +258,25 @@ def main():
     return 0
 
 
+def check_pmd(report):
+    report.write("\npymobiledevice3, from inside this build\n")
+    trouble = 0
+
+    exit_code, text = pmd.run(["usbmux", "list"])
+    report.write("  over the cable: exit %d  %s\n" % (exit_code, text.strip()[:160]))
+    if "[" not in text and "usbmuxd" not in text:
+        report.write("  it said nothing we recognise over the cable\n")
+        trouble = 1
+
+    exit_code, text = pmd.run(["remote", "browse", "--timeout", "1"], timeout=40)
+    report.write("  through the tunnel: exit %d  %s\n" % (exit_code, text.strip()[:160]))
+    if "{" not in text and "[" not in text:
+        report.write("  the tunnel route did not answer\n")
+        trouble = 1
+
+    return trouble
+
+
 def run_selftest(report_path):
     import selftest
 
@@ -271,6 +290,8 @@ def run_selftest(report_path):
             code = 1
         finally:
             sys.stdout, sys.stderr = stdout, stderr
+        if code == 0:
+            code = check_pmd(report)
         report.write("exit %d\n" % code)
         report.flush()
         os.fsync(report.fileno())

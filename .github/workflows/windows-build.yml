@@ -73,24 +73,7 @@ jobs:
           if (Test-Path $report) { Get-Content $report }
           if ($run.ExitCode -ne 0) { throw "the companion failed its own checks on Windows" }
 
-      - name: Build the check
-        shell: pwsh
-        working-directory: windows-check
-        run: |
-          $meta = Get-Content ../meta.txt
-          pyinstaller --name location-changer-check `
-            --noconfirm --clean --onedir --console `
-            --icon share-pin.ico `
-            --collect-submodules pymobiledevice3 `
-            --collect-data pymobiledevice3 `
-            --collect-all pytun_pmd3 `
-            @meta `
-            --exclude-module IPython --exclude-module matplotlib `
-            --exclude-module tkinter --exclude-module pytest `
-            probe.py
-          Copy-Item README.md dist/location-changer-check/READ-ME-FIRST.txt
-
-      - name: Try pymobiledevice3 inside the built file
+      - name: Check what the companion packs
         shell: pwsh
         working-directory: windows-check
         run: |
@@ -100,14 +83,6 @@ jobs:
           $art = "dist/Share Pin GPS/_internal/share-pin.ico"
           if (-not (Test-Path $art)) { throw "the app icon never made it into the companion; the tray would fall back to a drawing" }
           Write-Host "the app icon is in place"
-          $cable = & "dist/location-changer-check/location-changer-check.exe" --pmd usbmux list 2>&1 | Out-String
-          Write-Host "over the cable:"
-          Write-Host $cable
-          if ($cable -notmatch "\[|usbmuxd") { throw "pymobiledevice3 said nothing we recognise over the cable" }
-          $tunnel = & "dist/location-changer-check/location-changer-check.exe" --pmd remote browse --timeout 3 2>&1 | Out-String
-          Write-Host "without Apple's service:"
-          Write-Host $tunnel
-          if ($tunnel -notmatch "\[") { throw "the tunnel route did not answer from inside the built file" }
 
       - name: Make the installer
         shell: pwsh
@@ -121,19 +96,8 @@ jobs:
           }
           & $iscc installer.iss
 
-      - name: Zip the check
-        shell: pwsh
-        working-directory: windows-check
-        run: Compress-Archive -Path dist/location-changer-check/* -DestinationPath location-changer-windows-check.zip
-
       - uses: actions/upload-artifact@v4
         with:
           name: share-pin-gps-setup
           path: windows-check/installer/*.exe
-          retention-days: 30
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: location-changer-windows-check
-          path: windows-check/location-changer-windows-check.zip
           retention-days: 30
