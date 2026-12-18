@@ -43,7 +43,7 @@ jobs:
         working-directory: windows-check
         run: |
           $meta = Get-Content ../meta.txt
-          pyinstaller --name "Location Changer GPS" `
+          pyinstaller --name "Share Pin GPS" `
             --noconfirm --clean --onedir --noconsole `
             --collect-submodules pymobiledevice3 `
             --collect-data pymobiledevice3 `
@@ -57,7 +57,7 @@ jobs:
         shell: pwsh
         working-directory: windows-check
         run: |
-          $exe = Join-Path $PWD "dist/Location Changer GPS/Location Changer GPS.exe"
+          $exe = Join-Path $PWD "dist/Share Pin GPS/Share Pin GPS.exe"
           $report = Join-Path $PWD "windows-report.txt"
           $run = Start-Process -FilePath $exe -ArgumentList "--selftest", $report -Wait -PassThru
           if (Test-Path $report) { Get-Content $report }
@@ -110,7 +110,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: location-changer-gps-setup
+          name: share-pin-gps-setup
           path: windows-check/installer/*.exe
           retention-days: 30
 
