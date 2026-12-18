@@ -53,6 +53,16 @@ jobs:
             --exclude-module tkinter --exclude-module pytest `
             tray.py
 
+      - name: Try the companion on Windows
+        shell: pwsh
+        working-directory: windows-check
+        run: |
+          $exe = Join-Path $PWD "dist/Location Changer GPS/Location Changer GPS.exe"
+          $report = Join-Path $PWD "windows-report.txt"
+          $run = Start-Process -FilePath $exe -ArgumentList "--selftest", $report -Wait -PassThru
+          if (Test-Path $report) { Get-Content $report }
+          if ($run.ExitCode -ne 0) { throw "the companion failed its own checks on Windows" }
+
       - name: Build the check
         shell: pwsh
         working-directory: windows-check
@@ -67,6 +77,14 @@ jobs:
             --exclude-module tkinter --exclude-module pytest `
             probe.py
           Copy-Item README.md dist/location-changer-check/READ-ME-FIRST.txt
+
+      - name: Try pymobiledevice3 inside the built file
+        shell: pwsh
+        working-directory: windows-check
+        run: |
+          $out = & "dist/location-changer-check/location-changer-check.exe" --pmd usbmux list 2>&1 | Out-String
+          Write-Host $out
+          if ($out -notmatch "\[\]") { throw "pymobiledevice3 did not answer from inside the built file" }
 
       - name: Make the installer
         shell: pwsh
