@@ -7,7 +7,7 @@ import time
 import companion
 import pmd
 
-APP_NAME = "Location Changer GPS"
+APP_NAME = "Share Pin GPS"
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
 WORDS = {
